@@ -1,6 +1,7 @@
 import json
 import os
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Request
 
@@ -27,6 +28,27 @@ async def agent (request: Request, authorization: str = Header(default = "")):
             json.dump(safe, f , ensure_ascii= False, indent = 2)
         
         tool_names = ", ".join(t["name"] for t in body ["tools"])
-        return {"reply": f"I got: \"{body['message']}\". History: {len(body['history'])} messages. Tools: {tool_names}.", "usage": {"model": "none"}}
+
+        tools_api= body["tools_api"]
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                f"{tools_api['base_url']}/tools/list_overdue",
+                headers={"Authorization": f"Bearer {tools_api['key']}"},
+                json= {"input": {"scope": "mine"}},
+            )
+            result = resp.json()
+
+            if resp.status_code == 200:
+                tool_summary = f"list_overdue: {result['count']} overdue item(s)"
+            else:
+                tool_summary =  f"list_overdue error ({result.get('code')}): {result.get('error')}"
+
+
+
+            return {
+                "reply": f"I got: \"{body['message']}\". History: {len(body['history'])} messages. " 
+                f"Tools: {tool_names}. {tool_summary}",
+                "usage": {"model": "none", "tool_calls": 1},
+                }
 
     raise HTTPException(status_code=400, detail = "unknown type")
