@@ -13,6 +13,7 @@ GEMINI_MODEL = os.environ["GEMINI_MODEL"]
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL")
 MAX_MODEL_CALLS = 8
 TIME_LIMIT_S = 45
+DEADLINE_S = 50
 COOLDOWN_S = 600
 CLAUDE_MAX_OUTPUT_TOKENS = int(os.environ.get("CLAUDE_MAX_OUTPUT_TOKENS", "2048"))
 TURN_TOKEN_LIMIT = int(os.environ.get("TURN_TOKEN_LIMIT", "60000"))
@@ -150,7 +151,10 @@ async def run_loop(body: dict, name: str, llm, started: float) -> dict:
             break
 
         try:
-            ai = await model.ainvoke(messages)
+            ai = await asyncio.wait_for(model.ainvoke(messages), timeout=DEADLINE_S - (time.monotonic() - started))
+        except TimeoutError:
+            print("MODEL TIMEOUT:", name)
+            break
         except Exception as e:
             print("MODEL ERROR:", name, type(e).__name__, str(e)[:200])
             raise ModelUnavailable from e
@@ -169,9 +173,15 @@ async def run_loop(body: dict, name: str, llm, started: float) -> dict:
                 reply = "Sorry, I couldn't produce an answer. Please try again."
             break
 
-        results = await asyncio.gather(
-            *(call_tool(body["tools_api"], c["name"], c["args"]) for c in ai.tool_calls)
-        )
+        try:
+            results = await asyncio.wait_for(
+                asyncio.gather(*(call_tool(body["tools_api"], c["name"], c["args"]) for c in ai.tool_calls)),
+                timeout=DEADLINE_S - (time.monotonic() - started),
+            )
+        except TimeoutError:
+            print("TOOLS TIMEOUT:", name)
+            break
+
         tool_calls += len(ai.tool_calls)
         for c, result in zip(ai.tool_calls, results):
             print("TOOL", c["name"], "->", "error" if "error" in result else "ok")
