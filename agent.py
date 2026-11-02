@@ -28,9 +28,11 @@ PLAYBOOKS = """\
 - If a tool returns forbidden or invalid, explain it in plain words and suggest a next step.
 - Never say anything was sent, forwarded or done. Only the user can confirm, in DigiTask.
 - Never ask for or mention user ids, emails or logins.
-- When you stop to ask the user something, mention the draft id and letter ids, so the next turn can continue.
+- When you stop to ask the user something, first report what is already done (for example the pending issues with their letter ids, and the draft id), then ask.   
+The next turn needs those ids to continue.
 - Write plain text only, never Markdown: no **, #, backticks or tables. The chat shows symbols as they are.
 - Put each item on its own line starting with "- ". Keep replies short: a one-line answer first, then the items.
+
 
 ## Playbook: reply to a letter and send it for review
 1. find_correspondence with the entity and topic from the request. Use the newest match.
