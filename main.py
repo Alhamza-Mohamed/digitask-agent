@@ -6,7 +6,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 
 load_dotenv()
 
-from agent import MODEL, run_turn  # noqa: E402  (agent.py reads .env, so load it first)
+from agent import MODEL_LABEL, run_turn  # noqa: E402  (agent.py reads .env, so load it first)
 
 SECRET = os.environ["AGENT_SECRET"]
 NAME = os.environ.get("AGENT_NAME", "hamza-agent")
@@ -23,7 +23,7 @@ async def handle(request: Request, authorization: str = Header(default="")):
     body = await request.json()
 
     if body.get("type") == "ping":
-        return {"ok": True, "agent": f"{NAME} ({MODEL})"}
+        return {"ok": True, "agent": f"{NAME} ({MODEL_LABEL})"}
 
     if body.get("type") == "turn":
         safe = {**body, "tools_api": {k: v for k, v in body["tools_api"].items() if k != "key"}}
