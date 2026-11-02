@@ -69,6 +69,10 @@ if CLAUDE_MODEL:
 
 MODEL_LABEL = " -> ".join(name for name, _ in MODELS)
 
+PRICES = {GEMINI_MODEL: (float(os.environ.get("GEMINI_PRICE_IN", "0")), float(os.environ.get("GEMINI_PRICE_OUT", "0")))}
+if CLAUDE_MODEL:
+    PRICES[CLAUDE_MODEL] = (float(os.environ.get("CLAUDE_PRICE_IN", "0")), float(os.environ.get("CLAUDE_PRICE_OUT", "0")))
+
 down_until: dict[str, float] = {}
 claude_today = {"date": "", "tokens": 0}
 
@@ -131,13 +135,13 @@ async def run_turn(body: dict) -> dict:
         u = result["usage"]
         print(
             f"TURN DONE model={name} in={u['input_tokens']} out={u['output_tokens']} "
-            f"tools={u['tool_calls']} time={time.monotonic() - started:.1f}s"
+            f"tools={u['tool_calls']} cost=${u['cost_usd']:.4f} time={time.monotonic() - started:.1f}s"
         )
         return result
     print(f"TURN FAILED: no model available, time={time.monotonic() - started:.1f}s")
     return {
         "reply": "The AI models are unavailable right now. Please try again later.",
-        "usage": {"model": "none", "input_tokens": 0, "output_tokens": 0, "tool_calls": 0},
+        "usage": {"model": "none", "input_tokens": 0, "output_tokens": 0, "tool_calls": 0, "cost_usd": 0},
     }
 
 
@@ -198,6 +202,8 @@ async def run_loop(body: dict, name: str, llm, started: float) -> dict:
                 ToolMessage(json.dumps(result, ensure_ascii=False), tool_call_id=c["id"], name=c["name"])
             )
 
+    price_in, price_out = PRICES.get(name, (0.0, 0.0))
+    cost_usd = (input_tokens * price_in + output_tokens * price_out) / 1_000_000
     return {
         "reply": reply,
         "usage": {
@@ -205,5 +211,7 @@ async def run_loop(body: dict, name: str, llm, started: float) -> dict:
             "input_tokens": input_tokens,
             "output_tokens": output_tokens,
             "tool_calls": tool_calls,
+            "cost_usd": round(cost_usd, 6),
         },
     }
+    
