@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import time
+import re
 from datetime import date
 
 from langchain.chat_models import init_chat_model
@@ -28,6 +29,8 @@ PLAYBOOKS = """\
 - Never say anything was sent, forwarded or done. Only the user can confirm, in DigiTask.
 - Never ask for or mention user ids, emails or logins.
 - When you stop to ask the user something, mention the draft id and letter ids, so the next turn can continue.
+- Write plain text only, never Markdown: no **, #, backticks or tables. The chat shows symbols as they are.
+- Put each item on its own line starting with "- ". Keep replies short: a one-line answer first, then the items.
 
 ## Playbook: reply to a letter and send it for review
 1. find_correspondence with the entity and topic from the request. Use the newest match.
@@ -78,6 +81,10 @@ def claude_budget_left() -> bool:
         claude_today.update(date=today, tokens=0)
     return claude_today["tokens"] < CLAUDE_DAILY_TOKEN_LIMIT
 
+def to_plain_text(text: str) -> str:
+    text = re.sub(r"^#{1,6}\s*", "", text, flags=re.MULTILINE)
+    text = text.replace("**", "").replace("__", "").replace("`", "")
+    return text.strip()
 
 def to_messages(body: dict) -> list:
     messages = [SystemMessage(body["instructions"] + "\n\n" + PLAYBOOKS)]
@@ -167,7 +174,7 @@ async def run_loop(body: dict, name: str, llm, started: float) -> dict:
         messages.append(ai)
 
         if not ai.tool_calls:
-            reply = ai.text.strip()
+            reply = to_plain_text(ai.text)
             if not reply:
                 print("EMPTY REPLY:", name, ai.response_metadata.get("finish_reason"), repr(ai.content)[:300])
                 reply = "Sorry, I couldn't produce an answer. Please try again."
