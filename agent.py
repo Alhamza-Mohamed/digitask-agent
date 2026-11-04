@@ -85,6 +85,7 @@ conversation. If it's missing, draft again.
    "What's overdue for my team?".
 - Mixed request: do the in-scope part, and decline the rest in one sentence.
 """
+
 MODELS = [
     (GEMINI_MODEL, init_chat_model(
         GEMINI_MODEL,
