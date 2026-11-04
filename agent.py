@@ -86,17 +86,21 @@ conversation. If it's missing, draft again.
 - Mixed request: do the in-scope part, and decline the rest in one sentence.
 """
 
-MODELS = [
-    (GEMINI_MODEL, init_chat_model(
-        GEMINI_MODEL,
-        model_provider="google_genai",
-        api_key=os.environ["GOOGLE_GENERATIVE_AI_API_KEY"],
-    )),
-]
-if CLAUDE_MODEL:
-    MODELS.append((CLAUDE_MODEL, init_chat_model(
+# Which provider answers first; the other is the fallback. "anthropic" or "google".
+PRIMARY_PROVIDER = os.environ.get("PRIMARY_PROVIDER", "anthropic")
+
+gemini = (GEMINI_MODEL, init_chat_model(
+    GEMINI_MODEL,
+    model_provider="google_genai",
+    api_key=os.environ["GOOGLE_GENERATIVE_AI_API_KEY"],
+))
+
+MODELS = [gemini]
+if CLAUDE_MODEL and os.environ.get("ANTHROPIC_API_KEY"):
+    claude = (CLAUDE_MODEL, init_chat_model(
         CLAUDE_MODEL, model_provider="anthropic", max_tokens=CLAUDE_MAX_OUTPUT_TOKENS,
-    )))
+    ))
+    MODELS = [claude, gemini] if PRIMARY_PROVIDER == "anthropic" else [gemini, claude]
 
 MODEL_LABEL = " -> ".join(name for name, _ in MODELS)
 
