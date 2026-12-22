@@ -1,3 +1,18 @@
+"""
+# PURPOSE:
+# Core AI agent orchestration module.
+# Initializes Claude/Gemini models, manages system instructions,
+# conversation history, tool definitions, and model fallback.
+#
+# run_turn(): Selects an available LLM and handles fallback.
+# run_loop(): Executes the agent's reasoning and tool-calling loop.
+#
+# The LLM decides which tools to call, receives their results,
+# and continues reasoning until it produces a final response
+# or reaches an execution limit.
+#
+# Also manages timeouts, token budgets, and API cost tracking.
+"""
 import asyncio
 import json
 import os

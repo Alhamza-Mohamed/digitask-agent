@@ -1,5 +1,15 @@
-import httpx
+# PURPOSE:
+# Communication layer between the AI agent and DigiTask's API.
+# Executes tool calls requested by the LLM using asynchronous
+# HTTP POST requests.
+#
+# Sends tool arguments to DigiTask, receives the results,
+# and returns them to the agent.
+# Converts HTTP/network failures into structured error responses.
+#
+# The actual tool implementations reside in DigiTask, not here.
 
+import httpx
 
 async def call_tool(tools_api: dict, name: str, args: dict) -> dict:
     """Run one DigiTask tool. Errors come back as data for the model, never as exceptions."""
